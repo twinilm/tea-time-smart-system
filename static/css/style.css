@@ -1,0 +1,167 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f8f5ed;
+    color: #26382d;
+    padding-bottom: 110px;
+}
+
+header {
+    background: #164c35;
+    color: white;
+    text-align: center;
+    padding: 35px 15px;
+}
+
+header h1 {
+    color: #ffd34e;
+    font-size: 36px;
+    letter-spacing: 2px;
+}
+
+header p {
+    margin: 10px 0;
+}
+
+header span {
+    font-size: 14px;
+    color: #d8eadf;
+}
+
+main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 20px;
+}
+
+main h2 {
+    margin: 20px 0;
+}
+
+.order-type {
+    display: flex;
+    gap: 15px;
+}
+
+.order-type label {
+    flex: 1;
+    background: white;
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: center;
+}
+
+input[type="radio"] {
+    accent-color: #164c35;
+}
+
+.menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 15px;
+}
+
+.menu-card {
+    background: white;
+    padding: 20px 10px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 3px 12px #0000000d;
+}
+
+.item-icon {
+    font-size: 45px;
+    background: #f5e8cf;
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+}
+
+.menu-card h3 {
+    font-size: 17px;
+}
+
+.category {
+    color: #777;
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.price {
+    color: #164c35;
+    font-size: 21px;
+    font-weight: bold;
+    margin: 12px 0;
+}
+
+.quantity-control {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+}
+
+.quantity-control button {
+    background: #164c35;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    width: 38px;
+    height: 38px;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.quantity {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.cart-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: white;
+    padding: 18px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 -3px 15px #00000015;
+}
+
+#order-button {
+    background: #164c35;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 15px 25px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+@media (max-width: 600px) {
+    header h1 {
+        font-size: 28px;
+    }
+
+    .menu-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    main {
+        padding: 15px;
+    }
+}

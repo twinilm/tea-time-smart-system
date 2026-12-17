@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Tea Time - Token Display</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #103b2a;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            text-align: center;
+            padding: 25px;
+            background: #092c1e;
+        }
+
+        h1 {
+            color: #ffd34e;
+            font-size: 45px;
+            margin: 10px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            padding: 25px;
+        }
+
+        .panel {
+            background: #164c35;
+            border-radius: 20px;
+            padding: 25px;
+            min-height: 350px;
+            text-align: center;
+        }
+
+        .panel h2 {
+            font-size: 32px;
+        }
+
+        .preparing-title {
+            color: #ffd34e;
+        }
+
+        .ready-title {
+            color: #86efac;
+        }
+
+        .tokens {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(100px, 1fr));
+            gap: 15px;
+        }
+
+        .token {
+            padding: 25px 10px;
+            border-radius: 12px;
+            font-size: 40px;
+            font-weight: bold;
+            background: #ffffff15;
+        }
+
+        .ready-token {
+            background: #15803d;
+            color: white;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 20px;
+        }
+
+        button, select {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            margin: 5px;
+        }
+
+        button {
+            background: #ffd34e;
+            color: #164c35;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #connection {
+            font-size: 14px;
+            color: #a7f3d0;
+        }
+
+        @media(max-width: 650px) {
+
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 32px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<header>
+
+    <h1>☕ TEA TIME</h1>
+
+    <p>LIVE ORDER STATUS</p>
+
+    <button onclick="enableVoice()">
+        🔊 Enable Voice Announcements
+    </button>
+
+    <button onclick="openFullscreen()">
+        Full Screen
+    </button>
+
+    <select id="language">
+
+        <option value="both">English + Telugu</option>
+
+        <option value="en">English</option>
+
+        <option value="te">Telugu</option>
+
+    </select>
+
+    <p id="voice-status">Voice disabled</p>
+
+    <p id="connection">Connecting...</p>
+
+</header>
+
+<div class="container">
+
+    <div class="panel">
+
+        <h2 class="preparing-title">
+            ☕ PREPARING
+        </h2>
+
+        <div class="tokens" id="preparing"></div>
+
+    </div>
+
+    <div class="panel">
+
+        <h2 class="ready-title">
+            ✓ READY TO COLLECT
+        </h2>
+
+        <div class="tokens" id="ready"></div>
+
+    </div>
+
+</div>
+
+<footer>
+
+    Please collect your order when your token is ready.
+
+    <p>Thank you for visiting Tea Time!</p>
+
+</footer>
+
+<script>
+
+let voiceEnabled = false;
+let loading = false;
+let initialized = false;
+
+const announcedTokens = new Set();
+
+
+function enableVoice() {
+
+    if (!("speechSynthesis" in window)) {
+
+        document.getElementById("voice-status").textContent =
+            "Voice is not supported on this browser.";
+
+        return;
+    }
+
+    voiceEnabled = true;
+
+    document.getElementById("voice-status").textContent =
+        "Voice announcements enabled";
+
+    speak(
+        "Welcome to Tea Time. Voice announcements enabled.",
+        "en-IN"
+    );
+}
+
+
+function speak(text, language) {
+
+    if (!voiceEnabled) return;
+
+    const message = new SpeechSynthesisUtterance(text);
+
+    message.lang = language;
+    message.rate = 0.9;
+    message.volume = 1;
+
+    const voices = speechSynthesis.getVoices();
+
+    const matchingVoice = voices.find(
+        voice => voice.lang.toLowerCase().startsWith(
+            language.split("-")[0].toLowerCase()
+        )
+    );
+
+    if (matchingVoice) {
+
+        message.voice = matchingVoice;
+
+    } else if (language === "te-IN") {
+
+        document.getElementById("voice-status").textContent =
+            "Telugu voice unavailable on this device.";
+
+        return;
+    }
+
+    speechSynthesis.speak(message);
+}
+
+
+function announceToken(token) {
+
+    const language =
+        document.getElementById("language").value;
+
+    if (language === "en" || language === "both") {
+
+        speak(
+            `Token number ${token}. Your order is ready. Please collect your order.`,
+            "en-IN"
+        );
+
+    }
+
+    if (language === "te" || language === "both") {
+
+        speak(
+            `టోకెన్ నంబర్ ${token}. మీ ఆర్డర్ సిద్ధంగా ఉంది. దయచేసి మీ ఆర్డర్ తీసుకోండి.`,
+            "te-IN"
+        );
+
+    }
+
+}
+
+
+function openFullscreen() {
+
+    if (document.documentElement.requestFullscreen) {
+
+        document.documentElement.requestFullscreen()
+            .catch(() => {
+                alert("Fullscreen is unavailable.");
+            });
+
+    }
+
+}
+
+
+function renderTokens(containerId, orders, ready) {
+
+    const container =
+        document.getElementById(containerId);
+
+    container.replaceChildren();
+
+    if (orders.length === 0) {
+
+        const empty = document.createElement("p");
+
+        empty.textContent = "No orders";
+
+        container.appendChild(empty);
+
+        return;
+    }
+
+    orders.forEach(order => {
+
+        const card = document.createElement("div");
+
+        card.className =
+            ready ? "token ready-token" : "token";
+
+        card.textContent =
+            String(order.token).padStart(3, "0");
+
+        container.appendChild(card);
+
+    });
+
+}
+
+
+async function loadDisplay() {
+
+    if (loading) return;
+
+    loading = true;
+
+    try {
+
+        const response = await fetch(
+            "/api/display",
+            {cache: "no-store"}
+        );
+
+        if (!response.ok) {
+
+            throw new Error("Server unavailable");
+
+        }
+
+        const orders = await response.json();
+
+        const preparing = orders.filter(
+            order =>
+                order.status === "Pending" ||
+                order.status === "Preparing"
+        );
+
+        const ready = orders.filter(
+            order => order.status === "Ready"
+        );
+
+        renderTokens("preparing", preparing, false);
+
+        renderTokens("ready", ready, true);
+
+        ready.forEach(order => {
+
+            if (!announcedTokens.has(order.token)) {
+
+                announcedTokens.add(order.token);
+
+                if (initialized && voiceEnabled) {
+
+                    announceToken(order.token);
+
+                }
+
+            }
+
+        });
+
+        initialized = true;
+
+        document.getElementById("connection").textContent =
+            "● Live — Connected";
+
+    } catch (error) {
+
+        document.getElementById("connection").textContent =
+            "Connection lost. Retrying...";
+
+    } finally {
+
+        loading = false;
+
+    }
+
+}
+
+loadDisplay();
+
+setInterval(loadDisplay, 2000);
+
+</script>
+
+</body>
+</html>

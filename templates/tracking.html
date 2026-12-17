@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Tea Time - Track Order</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f8f5ed;
+            color: #164c35;
+        }
+
+        header {
+            background: #164c35;
+            color: #ffd34e;
+            text-align: center;
+            padding: 25px;
+        }
+
+        .card {
+            max-width: 450px;
+            margin: 25px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 5px 20px #00000015;
+        }
+
+        .token {
+            font-size: 65px;
+            font-weight: bold;
+            margin: 15px;
+        }
+
+        .status-icon {
+            font-size: 65px;
+            margin: 20px;
+        }
+
+        .step {
+            padding: 16px;
+            margin: 10px 0;
+            background: #eeeeee;
+            color: #777777;
+            border-radius: 10px;
+            text-align: left;
+        }
+
+        .active {
+            background: #d1fae5;
+            color: #166534;
+            font-weight: bold;
+        }
+
+        #connection {
+            font-size: 13px;
+            color: #777777;
+        }
+
+        a {
+            display: block;
+            background: #164c35;
+            color: white;
+            text-decoration: none;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 500px) {
+            .card {
+                margin: 15px;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<header>
+
+    <h1>☕ TEA TIME</h1>
+
+    <p>Live Order Tracking</p>
+
+</header>
+
+<div class="card">
+
+    <p>Your Token Number</p>
+
+    <div class="token">#{{ token }}</div>
+
+    <div class="status-icon" id="status-icon">⏳</div>
+
+    <h2 id="status">Loading...</h2>
+
+    <p id="description">Checking your order.</p>
+
+    <div id="steps">
+
+        <div class="step">💳 Awaiting Payment</div>
+
+        <div class="step">✓ Payment Confirmed</div>
+
+        <div class="step">☕ Preparing</div>
+
+        <div class="step">🔔 Ready to Collect</div>
+
+        <div class="step">✓ Collected</div>
+
+    </div>
+
+    <p id="connection">Connecting...</p>
+
+    <a href="/">Place Another Order</a>
+
+</div>
+
+<script>
+
+const token = {{ token | tojson }};
+
+let loading = false;
+
+const statuses = [
+
+    "Awaiting Payment",
+    "Pending",
+    "Preparing",
+    "Ready",
+    "Collected"
+
+];
+
+const details = {
+
+    "Awaiting Payment": {
+        icon: "💳",
+        title: "Awaiting Payment",
+        description: "Please pay at the counter."
+    },
+
+    "Pending": {
+        icon: "⏳",
+        title: "Payment Confirmed",
+        description: "Your order is in the preparation queue."
+    },
+
+    "Preparing": {
+        icon: "☕",
+        title: "Preparing Your Order",
+        description: "Your beverages are being prepared."
+    },
+
+    "Ready": {
+        icon: "🔔",
+        title: "Your Order Is Ready!",
+        description: "Please collect your beverages."
+    },
+
+    "Collected": {
+        icon: "✅",
+        title: "Order Completed",
+        description: "Thank you for visiting Tea Time!"
+    }
+
+};
+
+async function trackOrder() {
+
+    if (loading) return;
+
+    loading = true;
+
+    try {
+
+        const response = await fetch(
+            `/api/track/${token}`,
+            {cache: "no-store"}
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to load order");
+        }
+
+        const data = await response.json();
+
+        const info = details[data.status];
+
+        if (!info) {
+            throw new Error("Unknown status");
+        }
+
+        document.getElementById("status-icon").textContent =
+            info.icon;
+
+        document.getElementById("status").textContent =
+            info.title;
+
+        document.getElementById("description").textContent =
+            info.description;
+
+        const currentStep =
+            statuses.indexOf(data.status);
+
+        document.querySelectorAll(".step").forEach(
+            (step, index) => {
+
+                step.classList.toggle(
+                    "active",
+                    index <= currentStep
+                );
+
+            }
+        );
+
+        document.getElementById("connection").textContent =
+            "● Live tracking connected";
+
+        if (data.status === "Collected") {
+            clearInterval(timer);
+        }
+
+    } catch (error) {
+
+        document.getElementById("connection").textContent =
+            "Connection lost. Retrying...";
+
+    } finally {
+
+        loading = false;
+
+    }
+
+}
+
+const timer = setInterval(trackOrder, 2000);
+
+trackOrder();
+
+</script>
+
+</body>
+</html>

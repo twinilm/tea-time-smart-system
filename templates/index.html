@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tea Time - Smart Ordering</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header>
+    <h1>☕ TEA TIME</h1>
+    <p>Freshly brewed happiness</p>
+    <span>Skip the queue. Order here.</span>
+</header>
+
+<main>
+
+    <h2>Choose Order Type</h2>
+
+    <div class="order-type">
+        <label>
+            <input type="radio" name="orderType"
+                   value="Regular" checked>
+            Regular
+        </label>
+
+        <label>
+            <input type="radio" name="orderType"
+                   value="Parcel">
+            Parcel
+        </label>
+    </div>
+
+    <h2>Our Menu</h2>
+
+    <div class="menu-grid">
+
+        {% for item in menu %}
+
+        <div class="menu-card"
+             data-id="{{ item.id }}"
+             data-price="{{ item.price }}">
+
+            <div class="item-icon">☕</div>
+
+            <h3>{{ item.name }}</h3>
+            <p class="category">{{ item.category }}</p>
+            <p class="price">₹{{ item.price }}</p>
+
+            <div class="quantity-control">
+                <button onclick="changeQuantity(this, -1)">−</button>
+                <span class="quantity">0</span>
+                <button onclick="changeQuantity(this, 1)">+</button>
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</main>
+
+<div class="cart-bar">
+    <div>
+        <p id="item-count">0 items</p>
+        <h2>₹<span id="total-price">0</span></h2>
+    </div>
+
+    <button id="order-button" onclick="placeOrder()">
+        Place Order →
+    </button>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+</html>

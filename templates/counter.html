@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Tea Time Counter Billing</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f8f5ed;
+            color: #26382d;
+        }
+
+        header {
+            background: #164c35;
+            color: #ffd34e;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .menu {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+        }
+
+        .item {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 25px 10px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .item:hover {
+            background: #e1f0e6;
+        }
+
+        .bill {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .bill-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 12px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        select, button {
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        select {
+            width: 100%;
+            margin: 8px 0;
+        }
+
+        button {
+            background: #164c35;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+        }
+
+        .confirm {
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .total {
+            font-size: 30px;
+            color: #164c35;
+            font-weight: bold;
+        }
+
+        @media (max-width: 700px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>☕ TEA TIME</h1>
+    <p>Counter Billing System</p>
+</header>
+
+<div class="container">
+
+    <section>
+        <h2>Select Beverages</h2>
+
+        <div class="menu">
+
+            {% for item in menu %}
+
+            <button class="item"
+                    style="color: #164c35"
+                    data-id="{{ item.id }}"
+                    data-name="{{ item.name }}"
+                    data-price="{{ item.price }}"
+                    onclick="addItem(this)">
+
+                <div style="font-size:35px">☕</div>
+
+                <h3>{{ item.name }}</h3>
+
+                <strong>₹{{ item.price }}</strong>
+
+            </button>
+
+            {% endfor %}
+
+        </div>
+    </section>
+
+    <section class="bill">
+
+        <h2>Current Bill</h2>
+
+        <div id="bill-items"></div>
+
+        <h2 class="total">
+            ₹<span id="total">0</span>
+        </h2>
+
+        <label>Order Type</label>
+
+        <select id="order-type">
+            <option value="Regular">Regular</option>
+            <option value="Parcel">Parcel</option>
+        </select>
+
+        <label>Payment Method</label>
+
+        <select id="payment-method">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+        </select>
+
+        <label>
+            <input type="checkbox" id="verified">
+            Payment received and verified
+        </label>
+
+        <button class="confirm"
+                id="confirm-button"
+                onclick="confirmOrder()">
+            Confirm & Generate Token
+        </button>
+
+        <p id="message"></p>
+
+    </section>
+
+</div>
+
+<script>
+
+let cart = {};
+let busy = false;
+let pendingToken = null;
+
+function addItem(button) {
+
+    if (busy || pendingToken !== null) return;
+
+    const id = Number(button.dataset.id);
+
+    if (cart[id]) {
+        cart[id].quantity =
+            Math.min(99, cart[id].quantity + 1);
+    } else {
+        cart[id] = {
+            id: id,
+            name: button.dataset.name,
+            price: Number(button.dataset.price),
+            quantity: 1
+        };
+    }
+
+    document.getElementById("verified").checked = false;
+
+    updateBill();
+}
+
+function removeItem(id) {
+
+    if (busy || pendingToken !== null) return;
+
+    cart[id].quantity--;
+
+    if (cart[id].quantity <= 0) {
+        delete cart[id];
+    }
+
+    document.getElementById("verified").checked = false;
+
+    updateBill();
+}
+
+function updateBill() {
+
+    const container =
+        document.getElementById("bill-items");
+
+    container.replaceChildren();
+
+    let total = 0;
+
+    Object.values(cart).forEach(item => {
+
+        const subtotal =
+            item.price * item.quantity;
+
+        total += subtotal;
+
+        const row = document.createElement("div");
+        row.className = "bill-row";
+
+        const name = document.createElement("span");
+        name.textContent =
+            item.name + " × " + item.quantity;
+
+        const price = document.createElement("strong");
+        price.textContent = "₹" + subtotal;
+
+        const remove = document.createElement("button");
+        remove.textContent = "−";
+        remove.onclick = () => removeItem(item.id);
+
+        row.append(name, price, remove);
+        container.appendChild(row);
+    });
+
+    document.getElementById("total").textContent = total;
+}
+
+async function confirmOrder() {
+
+    if (busy) return;
+
+    const items = Object.values(cart);
+
+    if (items.length === 0) {
+        alert("Please select beverages!");
+        return;
+    }
+
+    if (!document.getElementById("verified").checked) {
+        alert("Verify payment first!");
+        return;
+    }
+
+    busy = true;
+
+    const button =
+        document.getElementById("confirm-button");
+
+    button.disabled = true;
+
+    try {
+
+        if (pendingToken === null) {
+
+            const response = await fetch("/api/order", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    items: items.map(item => ({
+                        id: item.id,
+                        quantity: item.quantity
+                    })),
+
+                    order_type:
+                        document.getElementById(
+                            "order-type"
+                        ).value
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error);
+            }
+
+            pendingToken = data.token;
+        }
+
+        const paymentResponse = await fetch(
+            `/api/order/${pendingToken}/payment`,
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    method:
+                        document.getElementById(
+                            "payment-method"
+                        ).value
+                })
+            }
+        );
+
+        const payment = await paymentResponse.json();
+
+        if (!paymentResponse.ok) {
+            throw new Error(payment.error);
+        }
+
+        alert(
+            "Order confirmed!\n" +
+            "Token: #" + pendingToken + "\n" +
+            "Payment: " + payment.payment_status
+        );
+
+        document.getElementById("message").textContent =
+            "Last completed billing: Token #" + pendingToken;
+
+        pendingToken = null;
+        cart = {};
+
+        document.getElementById("verified").checked = false;
+
+        updateBill();
+
+    } catch (error) {
+
+        alert(
+            "Could not complete billing. " +
+            "Check the saved order and payment status " +
+            "before retrying. " + error.message
+        );
+
+    } finally {
+
+        busy = false;
+        button.disabled = false;
+    }
+}
+
+</script>
+
+</body>
+<section style="padding:20px">
+
+    <h2>Online Orders — Awaiting Payment</h2>
+
+    <p id="unpaid-message"></p>
+
+    <div id="unpaid-orders"></div>
+
+</section>
+
+<script>
+
+let checkingPayments = false;
+
+async function loadUnpaidOrders() {
+
+    if (checkingPayments) return;
+
+    checkingPayments = true;
+
+    try {
+
+        const response = await fetch("/api/unpaid-orders");
+
+        if (!response.ok) {
+            throw new Error("Unable to load orders");
+        }
+
+        const orders = await response.json();
+
+        const container =
+            document.getElementById("unpaid-orders");
+
+        container.replaceChildren();
+
+        orders.forEach(order => {
+
+            const card = document.createElement("div");
+
+            card.style.cssText =
+                "background:white;padding:20px;" +
+                "border-radius:12px;margin:15px 0;" +
+                "border-left:5px solid orange;";
+
+            const heading = document.createElement("h2");
+
+            heading.textContent = "Token #" + order.token;
+
+            card.appendChild(heading);
+
+            order.items.forEach(item => {
+
+                const p = document.createElement("p");
+
+                p.textContent =
+                    item.name + " × " + item.quantity;
+
+                card.appendChild(p);
+            });
+
+            const total = document.createElement("h3");
+
+            total.textContent = "Total: ₹" + order.total;
+
+            card.appendChild(total);
+
+            ["Cash", "UPI"].forEach(method => {
+
+                const button = document.createElement("button");
+
+                button.textContent = "Confirm " + method;
+
+                button.style.marginRight = "10px";
+
+                button.onclick = () =>
+                    verifyOnlinePayment(
+                        order.token,
+                        order.total,
+                        method
+                    );
+
+                card.appendChild(button);
+            });
+
+            container.appendChild(card);
+        });
+
+        document.getElementById("unpaid-message").textContent =
+            orders.length === 0
+                ? "No unpaid orders"
+                : orders.length + " orders awaiting payment";
+
+    } catch (error) {
+
+        document.getElementById("unpaid-message").textContent =
+            "Unable to load orders. Retrying...";
+
+    } finally {
+
+        checkingPayments = false;
+    }
+}
+
+let verifyingPayment = false;
+
+async function verifyOnlinePayment(token, total, method) {
+
+    if (verifyingPayment) return;
+
+    const confirmed = confirm(
+        "Have you verified receipt of ₹" +
+        total + " through " + method +
+        " for Token #" + token + "?"
+    );
+
+    if (!confirmed) return;
+
+    verifyingPayment = true;
+
+    try {
+
+        const response = await fetch(
+            `/api/order/${token}/payment`,
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    method: method
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error);
+        }
+
+        alert("Payment confirmed! Token #" + token);
+
+    } catch (error) {
+
+        alert("Payment update failed: " + error.message);
+
+    } finally {
+
+        verifyingPayment = false;
+
+        loadUnpaidOrders();
+    }
+}
+
+loadUnpaidOrders();
+
+setInterval(loadUnpaidOrders, 3000);
+
+</script>
+
+</html>

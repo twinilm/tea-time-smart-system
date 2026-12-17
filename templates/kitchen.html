@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tea Time Kitchen Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f8f5ed;
+            color: #26382d;
+        }
+
+        header {
+            background: #164c35;
+            color: #ffd34e;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            padding: 20px;
+        }
+
+        .stat {
+            flex: 1;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat h2 {
+            font-size: 32px;
+        }
+
+        #orders {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .order-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            border-top: 6px solid #e5a000;
+            box-shadow: 0 3px 12px #00000010;
+        }
+
+        .Preparing {
+            border-color: #2563eb;
+        }
+
+        .Ready {
+            border-color: #16a34a;
+        }
+
+        .parcel {
+            color: #b45309;
+            font-weight: bold;
+        }
+
+        button {
+            width: 100%;
+            background: #164c35;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        .unpaid {
+            color: #b45309;
+        }
+
+        #message {
+            text-align: center;
+            padding: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>☕ TEA TIME</h1>
+    <p>Live Kitchen Dashboard</p>
+</header>
+
+<div class="stats">
+
+    <div class="stat">
+        Pending
+        <h2 id="pending">0</h2>
+    </div>
+
+    <div class="stat">
+        Preparing
+        <h2 id="preparing">0</h2>
+    </div>
+
+    <div class="stat">
+        Ready
+        <h2 id="ready">0</h2>
+    </div>
+
+</div>
+
+<p id="message">Connecting...</p>
+
+<div id="orders"></div>
+
+<script>
+
+let loading = false;
+let updating = false;
+
+async function loadOrders() {
+
+    if (loading || updating) return;
+    loading = true;
+
+    try {
+
+        const response = await fetch("/api/orders", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Server error");
+        }
+
+        const orders = await response.json();
+
+        document.getElementById("pending").textContent =
+            orders.filter(o => o.status === "Pending").length;
+
+        document.getElementById("preparing").textContent =
+            orders.filter(o => o.status === "Preparing").length;
+
+        document.getElementById("ready").textContent =
+            orders.filter(o => o.status === "Ready").length;
+
+        const container = document.getElementById("orders");
+
+        container.replaceChildren();
+
+        orders.forEach(order => {
+
+            const card = document.createElement("div");
+
+            card.className = "order-card " + order.status;
+
+            const heading = document.createElement("h2");
+            heading.textContent = "Token #" + order.token;
+            card.appendChild(heading);
+
+            const details = [
+                "Status: " + order.status,
+                "Order type: " + order.order_type,
+                ...order.items.map(item =>
+                    item.name + " × " + item.quantity
+                ),
+                "Total: ₹" + order.total,
+                "Payment: " + order.payment_status
+            ];
+
+            details.forEach(text => {
+                const p = document.createElement("p");
+                p.textContent = text;
+                card.appendChild(p);
+            });
+
+            const button = document.createElement("button");
+
+            if (order.status === "Pending") {
+
+                button.textContent = "Start Preparation";
+
+                button.onclick = () =>
+                    updateStatus(order.token, "Preparing");
+
+            } else if (order.status === "Preparing") {
+
+                button.textContent = "Mark as Ready";
+
+                button.onclick = () =>
+                    updateStatus(order.token, "Ready");
+
+            } else if (order.status === "Ready") {
+                
+                button.textContent = "Mark as Collected";
+                
+                button.onclick = () =>
+                updateStatus(order.token, "Collected");
+            
+            } else {
+                
+                button.textContent = "Completed";
+                
+                button.disabled = true;
+            
+            }
+
+            card.appendChild(button);
+            container.appendChild(card);
+        });
+
+        document.getElementById("message").textContent =
+            "● Live — Connected";
+
+    } catch (error) {
+
+        document.getElementById("message").textContent =
+            "Connection error. Retrying...";
+
+    } finally {
+        loading = false;
+    }
+}
+
+
+async function updateStatus(token, status) {
+
+    if (updating || loading) return;
+    updating = true;
+
+    try {
+
+        const response = await fetch(
+            `/api/order/${token}/status`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    status: status
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Update failed");
+        }
+
+    } catch (error) {
+
+        alert("Could not update order status.");
+
+    } finally {
+
+        updating = false;
+        loadOrders();
+
+    }
+}
+
+loadOrders();
+
+setInterval(loadOrders, 2000);
+
+</script>
+
+</body>
+</html>

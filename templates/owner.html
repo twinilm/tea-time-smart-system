@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Tea Time - Owner Dashboard</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f6f5;
+            font-family: Arial, sans-serif;
+            color: #164c35;
+        }
+
+        header {
+            background: #164c35;
+            color: white;
+            padding: 20px 35px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            color: #ffd34e;
+            margin: 5px 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+            padding: 25px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        button {
+            border: none;
+            padding: 12px 20px;
+            background: #164c35;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .active {
+            background: #ffd34e;
+            color: #164c35;
+        }
+
+        .logout {
+            background: #b91c1c;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 15px #00000008;
+        }
+
+        .card p {
+            color: #777;
+            margin: 0;
+        }
+
+        .card h2 {
+            font-size: 32px;
+            margin-bottom: 0;
+        }
+
+        .section {
+            background: white;
+            margin-top: 25px;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        .bar-row {
+            display: grid;
+            grid-template-columns: 110px 1fr 85px;
+            align-items: center;
+            gap: 12px;
+            margin: 15px 0;
+        }
+
+        .bar-track {
+            height: 24px;
+            background: #e5e7eb;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .bar {
+            background: #218653;
+            height: 100%;
+            border-radius: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #164c35;
+            color: white;
+        }
+
+        #connection {
+            font-size: 13px;
+            color: #777;
+        }
+
+        @media(max-width: 600px) {
+
+            .container {
+                padding: 15px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .card {
+                padding: 15px;
+            }
+
+            .card h2 {
+                font-size: 23px;
+            }
+
+            .bar-row {
+                grid-template-columns: 85px 1fr 65px;
+                font-size: 12px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<header>
+
+    <div>
+
+        <h1>☕ TEA TIME</h1>
+
+        <p>Owner Sales Dashboard</p>
+
+    </div>
+
+    <form action="/logout" method="POST">
+
+        <button class="logout">
+
+            Logout
+
+        </button>
+
+    </form>
+
+</header>
+
+<div class="container">
+
+    <h2>Business Overview</h2>
+
+    <div class="toolbar">
+
+        <button id="today"
+                class="active"
+                onclick="changePeriod('today')">
+
+            Today
+
+        </button>
+
+        <button id="week"
+                onclick="changePeriod('week')">
+
+            Last 7 Days
+
+        </button>
+
+        <button id="month"
+                onclick="changePeriod('month')">
+
+            This Month
+
+        </button>
+
+        <button onclick="downloadReport()">
+
+            ↓ Download CSV
+
+        </button>
+
+    </div>
+
+    <div class="cards">
+
+        <div class="card">
+
+            <p>💰 Total Revenue</p>
+
+            <h2 id="revenue">₹0</h2>
+
+        </div>
+
+        <div class="card">
+
+            <p>🛍 Total Orders</p>
+
+            <h2 id="orders">0</h2>
+
+        </div>
+
+        <div class="card">
+
+            <p>💵 Cash Collection</p>
+
+            <h2 id="cash">₹0</h2>
+
+        </div>
+
+        <div class="card">
+
+            <p>📱 UPI Collection</p>
+
+            <h2 id="upi">₹0</h2>
+
+        </div>
+
+        <div class="card">
+
+            <p>☕ Beverages Sold</p>
+
+            <h2 id="beverages">0</h2>
+
+        </div>
+
+        <div class="card">
+
+            <p>📈 Average Order Value</p>
+
+            <h2 id="average">₹0</h2>
+
+        </div>
+
+        <div class="card">
+
+            <p>☕ Regular Orders</p>
+
+            <h2 id="regular">0</h2>
+
+        </div>
+
+        <div class="card">
+
+            <p>📦 Parcel Orders</p>
+
+            <h2 id="parcel">0</h2>
+
+        </div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>🏆 Best-Selling Beverages</h2>
+
+        <div id="products"></div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>📊 Hourly Sales</h2>
+
+        <p id="peak-hour"></p>
+
+        <div id="hourly"></div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>📅 Daily Sales History</h2>
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Date</th>
+
+                    <th>Revenue</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="daily"></tbody>
+
+        </table>
+
+    </div>
+
+    <p id="connection">Connecting...</p>
+
+</div>
+
+<script>
+
+let period = "today";
+let requestVersion = 0;
+
+function currency(amount) {
+
+    return "₹" + Number(amount).toLocaleString("en-IN");
+
+}
+
+function changePeriod(value) {
+
+    period = value;
+
+    ["today", "week", "month"].forEach(id => {
+
+        document.getElementById(id).classList.toggle(
+            "active",
+            id === value
+        );
+
+    });
+
+    loadSales();
+
+}
+
+function downloadReport() {
+
+    window.location.href =
+        `/api/sales/export?period=${period}`;
+
+}
+
+function setValue(id, value) {
+
+    document.getElementById(id).textContent = value;
+
+}
+
+function hourLabel(hour) {
+
+    return `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
+
+}
+
+function drawBars(id, items, labelKey, valueKey, money) {
+
+    const container = document.getElementById(id);
+
+    container.replaceChildren();
+
+    if (!items.length) {
+
+        container.textContent = "No sales recorded.";
+
+        return;
+
+    }
+
+    const maximum = Math.max(
+        1,
+        ...items.map(item => item[valueKey])
+    );
+
+    items.forEach(item => {
+
+        const row = document.createElement("div");
+
+        row.className = "bar-row";
+
+        const label = document.createElement("span");
+
+        label.textContent = item[labelKey];
+
+        const track = document.createElement("div");
+
+        track.className = "bar-track";
+
+        const bar = document.createElement("div");
+
+        bar.className = "bar";
+
+        bar.style.width =
+            `${item[valueKey] / maximum * 100}%`;
+
+        track.appendChild(bar);
+
+        const value = document.createElement("strong");
+
+        value.textContent = money
+            ? currency(item[valueKey])
+            : item[valueKey];
+
+        row.append(label, track, value);
+
+        container.appendChild(row);
+
+    });
+
+}
+
+async function loadSales() {
+
+    const version = ++requestVersion;
+
+    try {
+
+        const response = await fetch(
+            `/api/sales?period=${period}`,
+            {cache: "no-store"}
+        );
+
+        if (response.redirected) {
+
+            window.location.href = "/login";
+
+            return;
+
+        }
+
+        if (!response.ok) {
+
+            throw new Error("Server unavailable");
+
+        }
+
+        const data = await response.json();
+
+        if (version !== requestVersion) return;
+
+        setValue("revenue", currency(data.revenue));
+
+        setValue("orders", data.total_orders);
+
+        setValue("cash", currency(data.cash));
+
+        setValue("upi", currency(data.upi));
+
+        setValue("beverages", data.beverages);
+
+        setValue("average", currency(data.average));
+
+        setValue("regular", data.regular);
+
+        setValue("parcel", data.parcel);
+
+        drawBars(
+            "products",
+            data.products,
+            "name",
+            "quantity",
+            false
+        );
+
+        const hourly = data.hourly
+            .filter(item => item.revenue > 0)
+            .map(item => ({
+                ...item,
+                label: hourLabel(item.hour)
+            }));
+
+        drawBars(
+            "hourly",
+            hourly,
+            "label",
+            "revenue",
+            true
+        );
+
+        if (hourly.length) {
+
+            const peak = hourly.reduce(
+                (a, b) => a.revenue >= b.revenue ? a : b
+            );
+
+            setValue(
+                "peak-hour",
+                `Highest revenue hour: ${peak.label} — ${currency(peak.revenue)}`
+            );
+
+        } else {
+
+            setValue("peak-hour", "No sales recorded.");
+
+        }
+
+        const daily = document.getElementById("daily");
+
+        daily.replaceChildren();
+
+        data.daily.forEach(item => {
+
+            const row = document.createElement("tr");
+
+            const date = document.createElement("td");
+
+            date.textContent = item.date;
+
+            const revenue = document.createElement("td");
+
+            revenue.textContent = currency(item.revenue);
+
+            row.append(date, revenue);
+
+            daily.appendChild(row);
+
+        });
+
+        setValue(
+            "connection",
+            "● Live dashboard connected | Updated: " +
+            new Date().toLocaleTimeString()
+        );
+
+    } catch (error) {
+
+        if (version !== requestVersion) return;
+
+        setValue(
+            "connection",
+            "Connection lost. Retrying..."
+        );
+
+    }
+
+}
+
+loadSales();
+
+setInterval(loadSales, 5000);
+
+</script>
+
+</body>
+
+</html>
